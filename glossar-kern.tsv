@@ -21,6 +21,8 @@ risk	feld	Risiko	risk
 src	feld	Entschieden von	decided by
 by	feld	Frist	deadline
 out	feld	Ergebnis in	output in
+base	feld	Vergleichsstand	diff base
+verdict	feld	Prüfurteil	review verdict
 R	feld	Regeln	rules
 T	feld	Tabelle	table
 ->	zeichen	dann, führt zu	then, leads to

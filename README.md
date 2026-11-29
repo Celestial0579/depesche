@@ -19,6 +19,8 @@ Messgrundlage: fünf echte Nachrichten aus einem Team von Claude-Code-Sitzungen,
 | `SKILL.md` alt (Teamteil des Betreibers) | 3 681 | ~1 910 | 100 % |
 | `SKILL.md` neu (gleicher Teamteil, gekürzte Regeltexte) | 3 272 | ~1 350 | ~70 % |
 
+Die Werte zu `SKILL.md` gelten für den Stand vom 15.11.2026. Seit den Regeln zu Betreff, Dateifassung, Berichten, Freigaben und Prüfen (29.11.2026) ist die Datei rund 1 600 Zeichen länger; neu gemessen ist das nicht.
+
 **Messmethode (2. Messung, 15.11.2026):**
 - Eine Sitzung liest jede Datei mit `cat` ein und fragt direkt danach ihren Kontext ab (`get_usage`). Zählt also der echte Tokenizer des Modells (Claude Opus 5.5).
 - Jeder Schritt ist eine eigene Nachricht, ohne Text dazwischen. Werden mehrere Aufrufe in einer Nachricht gebündelt, verfälscht das die Werte.
@@ -41,10 +43,11 @@ next after vm: push each branch once, open 2 PRs
 need vm window. #45 waits boss
 ```
 
-- **Zeile 1:** Kennung, Typ, bei `REP` der Status, dann Verweise oder Betreff. `!` am Ende heißt dringend.
+- **Zeile 1:** Kennung, Typ, bei `REP` der Status, dann der Betreff und Verweise. Der Betreff ist ein fester Name je Vorgang und bleibt in allen Nachrichten dazu gleich. `!` am Ende heißt dringend.
 - **Folgezeilen:** je ein Punkt: `feld wert`, `TYP text` (Teilauftrag), `- punkt` oder Tabellenzeile. Andere Zeilenanfänge meldet `check`, weil der Übersetzer sie sonst als Feld lesen könnte (`by tomorrow` wäre „Frist: tomorrow“).
 - **Tabellen:** `T spalte,spalte`, dann je Zeile ein CSV-Datensatz. Die letzte Spalte nimmt den Rest der Zeile samt Kommas. Eine Leerzeile beendet die Tabelle.
 - **Verweise statt Inhalt:** `#n` Issue, `!n` PR, `@sha` Commit, `repo#n`, Dateipfad, Sitzungsname.
+- **Dateifassung:** `pfad@h`, wobei `h` die ersten 16 Hex-Stellen der SHA-256 in Kleinbuchstaben sind. Jede in `DO`, `REP` oder `GO` genannte Datei trägt sie.
 - **Kürzel aus dem Teamteil:** feste Regeln (`R push,vm`) und lange Pfade (`$N/plan.md`). In `Backticks` und "Anführungszeichen" bleibt alles wörtlich.
 - **Nur ASCII:** Emoji, Unicode-Pfeile und Aufzählungszeichen kosten meist mehr Tokens als Wörter (gemessen auch vom Esoteric AI Protocol).
 - **Klartext:** nach einer Zeile `!!` ganze Sätze bis zur nächsten Leerzeile. Darin beginnt keine neue Nachricht, auch wenn eine Zeile mit `DP1` anfängt.
@@ -67,8 +70,9 @@ Englisch, ohne Artikel, Füllwörter, Höflichkeit, Absicherungen und Wiederholu
 | `REP ok/part/fail/blk` | Bericht mit Status | | `need` | braucht |
 | `GO` | Freigabe | | `ci`, `why`, `risk` | CI, Grund, Risiko |
 | `NO` | Ablehnung | | `src`, `by`, `out` | entschieden von, Frist, Ergebnis in |
-| `STOP` | sofort anhalten, sichern, warten | | `R` | Regeln |
-| `FYI` | zur Kenntnis, keine Antwort | | `T` | Tabelle: Kopf einmal, dann CSV-Zeilen |
+| `STOP` | sofort anhalten, sichern, warten | | `base`, `verdict` | Vergleichsstand, Prüfurteil |
+| `FYI` | zur Kenntnis, keine Antwort | | `R` | Regeln |
+| | | | `T` | Tabelle: Kopf einmal, dann CSV-Zeilen |
 
 `./depesche.py expand messung/e.txt` übersetzt den Bericht oben so:
 
@@ -84,12 +88,14 @@ Regelkürzel schreibt der Übersetzer aus, `R vm` etwa zu „Regel vm (Nur eine 
 
 ## Regeln für die Sitzungen
 
-1. **Eine Nachricht je Anlass,** Punkte bündeln. Keine Bestätigung: Schweigen heißt angenommen.
-2. **Bericht bei Abschluss oder Blockade:** `REP` mit Status, dann `did`, `now`, `next`, `need`, höchstens sechs Zeilen. Das Wichtigste in die ersten 400 Zeichen: oft sieht der Teamleiter nur die.
+1. **Eine Nachricht je Anlass,** Punkte bündeln. Keine Bestätigung: Schweigen heißt angenommen. Ändert sich ein offener Auftrag, kommt ein vollständiger Ersatz mit gleichem Betreff statt Nachschüben. Anhalten heißt `STOP`, Weitermachen `DO` mit `- resume`. `GO` gibt nur die Ausführung frei und nennt bei Dateien `pfad@h` und Urteil.
+2. **Bericht bei Abschluss oder Blockade:** `REP` mit Status, dann `did`, `now`, `next`, `need`, höchstens sechs Zeilen. Das Wichtigste in die ersten 400 Zeichen: oft sieht der Teamleiter nur die. Einzelheiten stehen in einer Datei (`out pfad@h`). Ein Bericht zählt nur, wenn er per SendMessage gesendet ist; danach höchstens eine Zeile Schlusstext. Ausnahme: Soll die Sitzung über ihren Schlusstext berichten, ist dieser der Bericht und wird nicht zusätzlich gesendet.
 3. **Fragen nur, wenn es ohne Antwort nicht weitergeht.** Alles andere in den nächsten Bericht.
 4. **Klartext** (`!!`) für Sicherheitsfunde, Unumkehrbares, Entscheidungen des Menschen und Freigaben.
 5. **Wörtlich** bleiben Code, Befehle, Pfade, Fehlermeldungen und IDs.
-6. **Nie in Depesche:** alles, was der Mensch direkt liest: Chat, Abschlussbox, Issues, PRs, Commits.
+6. **Freigaben des Menschen** werden mit Frage, Antwort, Datum und Uhrzeit wörtlich weitergegeben und ersetzen nie eine Freigabe, die die empfangende Sitzung direkt braucht. Sitzungen fragen den Menschen nie im eigenen Fenster, sondern über die Leitsitzung. Braucht ein Schritt dessen direkte Eingabe, meldet die Sitzung `need tl-exec`; die Leitsitzung führt ihn nur auf eine direkte Antwort aus. Eine verweigerte Berechtigung wird nie weitergereicht oder umgangen.
+7. **Prüfen:** Die Fassung in Prüfung bleibt unverändert. Der Prüfer rechnet die Prüfsumme vor Beginn und vor dem Urteil. Eine Nachprüfung nennt `base @alt` und sieht nur die Änderung an. Je Punkt ein Urteil (`verdict yes|no`).
+8. **Nie in Depesche:** alles, was der Mensch direkt liest: Chat, Abschlussbox, Issues, PRs, Commits.
 
 ## Einrichten
 
