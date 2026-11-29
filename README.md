@@ -93,7 +93,7 @@ Regelkürzel schreibt der Übersetzer aus, `R vm` etwa zu „Regel vm (Nur eine 
 3. **Fragen nur, wenn es ohne Antwort nicht weitergeht.** Alles andere in den nächsten Bericht.
 4. **Klartext** (`!!`) für Sicherheitsfunde, Unumkehrbares, Entscheidungen des Menschen und Freigaben.
 5. **Wörtlich** bleiben Code, Befehle, Pfade, Fehlermeldungen und IDs.
-6. **Freigaben des Menschen** werden mit Frage, Antwort, Datum und Uhrzeit wörtlich weitergegeben und ersetzen nie eine Freigabe, die die empfangende Sitzung direkt braucht. Sitzungen fragen den Menschen nie im eigenen Fenster, sondern über die Leitsitzung. Braucht ein Schritt dessen direkte Eingabe, meldet die Sitzung `need tl-exec`; die Leitsitzung führt ihn nur auf eine direkte Antwort aus. Eine verweigerte Berechtigung wird nie weitergereicht oder umgangen.
+6. **Freigaben des Menschen** werden mit Frage, Antwort, Datum und Uhrzeit wörtlich weitergegeben und ersetzen nie eine Freigabe, die die empfangende Sitzung direkt braucht. Sitzungen fragen den Menschen nie im eigenen Fenster, sondern über die Leitsitzung. Braucht ein Schritt dessen direkte Eingabe, meldet die Sitzung `need tl-exec`; die Leitsitzung führt ihn nur auf eine direkte Antwort aus. Antwortet der Mensch trotzdem im Fenster einer Sitzung, meldet sie das sofort mit `FYI` samt Frage, Antwort, Datum und Uhrzeit an die Leitsitzung. Eine verweigerte Berechtigung wird nie weitergereicht oder umgangen.
 7. **Prüfen:** Die Fassung in Prüfung bleibt unverändert. Der Prüfer rechnet die Prüfsumme vor Beginn und vor dem Urteil. Eine Nachprüfung nennt `base @alt` und sieht nur die Änderung an. Je Punkt ein Urteil (`verdict yes|no`).
 8. **Nie in Depesche:** alles, was der Mensch direkt liest: Chat, Abschlussbox, Issues, PRs, Commits.
 
